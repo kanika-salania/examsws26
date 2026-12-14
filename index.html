@@ -393,7 +393,7 @@ var GYMPLAN={0:{from:'08:50',to:'10:30',pref:'08:50'},6:{from:'08:50',to:'10:30'
 function newState(now){
  var today=dstr(now);
  var st=Math.ceil((now.getHours()*60+now.getMinutes()+15)/5)*5;
- return {v:40,exams:[{subj:'aut',name:'Automation Technologies',date:'2027-01-19',time:'13:00'},{subj:'em',name:'Engineering Mechanics',date:'2027-01-22',time:'10:30'},{subj:'cost',name:'Cost Accounting',date:'2027-01-25',time:'08:00'},{subj:'sw',name:'Software Development',date:'2027-01-27',time:'10:30'},{subj:'maths',name:'Mathematics 2',date:'2027-01-28',time:'13:00'}],created:today,startMin:st,updated:0,
+ return {v:45,exams:[{subj:'aut',name:'Automation Technologies',date:'2027-01-19',time:'13:00'},{subj:'em',name:'Engineering Mechanics',date:'2027-01-22',time:'10:30'},{subj:'cost',name:'Cost Accounting',date:'2027-01-25',time:'08:00'},{subj:'sw',name:'Software Development',date:'2027-01-27',time:'10:30'},{subj:'maths',name:'Mathematics 2',date:'2027-01-28',time:'13:00'}],created:today,startMin:st,updated:0,
   settings:{dayStart:'08:00',dayEnd:'22:00',maxStudy:360,walkMin:15,busMin:10,goHomeGap:150,gymMin:65,library:true,libTo:'17:45',wkLibFrom:'11:00',wkLibTo:'16:00',dinnerMin:60,dinnerAt:'18:30',groceryMin:60,cleanMin:30,
    gymDays:[6,0,3],gymPlan:GYMPLAN,groceryDays:[6,3],cleanDays:[6,3],lectureEnd:'2026-12-23'},
   classes:seedClasses(),skip:[],events:[],tasks:seedTasks(),sessions:[],lifeDone:{},bonus:{},
@@ -763,6 +763,38 @@ function reseedTasks(){
   S.tasks=fresh;S.hold={};S.settings.lectureEnd='2026-12-23';
 }
 function migrate(){
+ if(S.v===44){
+  var n44=nowD();
+  if(!S.events.some(function(e){return e.kind==='away'&&e.date==='2026-12-17'}))
+   S.events.push({id:'e'+rid(),kind:'away',title:'Trip',date:'2026-12-17',endDate:'2026-12-18',studyMin:120});
+  S.v=45;planAll(S,n44);return
+ }
+ if(S.v===43){
+  var n43=nowD();
+  S.once=S.once||{};S.capBoost=S.capBoost||{};
+  var a43=S.once['2026-12-14']=S.once['2026-12-14']||{};a43.libTo='20:00';S.block=S.block||{};S.block['2026-12-14']=(S.block['2026-12-14']||[]).concat([{s:1200,e:1320}]);
+  var b43=S.once['2026-12-15']=S.once['2026-12-15']||{};b43.libFrom='08:00';b43.libTo='21:00';b43.go='08:00';b43.late=true;
+  S.capBoost['2026-12-15']=Math.max(S.capBoost['2026-12-15']||0,600);
+  S.v=44;planAll(S,n43);return
+ }
+ if(S.v===42){
+  var n42=nowD();
+  S.once=S.once||{};S.capBoost=S.capBoost||{};
+  var a42=S.once['2026-12-14']=S.once['2026-12-14']||{};a42.libTo='22:00';S.capBoost['2026-12-14']=Math.max(S.capBoost['2026-12-14']||0,600);
+  var b42=S.once['2026-12-15']=S.once['2026-12-15']||{};b42.libFrom='08:00';b42.libTo='18:00';b42.go='08:00';
+  S.v=43;planAll(S,n42);return
+ }
+ if(S.v===41){
+  var n41=nowD(),nm41=n41.getHours()*60+n41.getMinutes();
+  S.events.forEach(function(e){if(e.date==='2026-12-14'&&/Mechanical Design/.test(e.title||'')){e.end='16:40'}});
+  S.sessions=S.sessions.filter(function(x){return !(x.date==='2026-12-14'&&(x.status==='todo'||x.status==='missed')&&x.s<nm41)});
+  S.v=42;planAll(S,n41);return
+ }
+ if(S.v===40){
+  var n40=nowD();
+  S.events.forEach(function(e){if(e.date==='2026-12-14'&&/Mechanical Design/.test(e.title||'')){e.end='16:00'}});
+  S.v=41;planAll(S,n40);return
+ }
  if(S.v===39){
   var n39=nowD();
   S.events.forEach(function(e){if(e.date==='2026-12-14'&&/Mechanical Design/.test(e.title||'')){e.start='13:00';e.end='14:30'}});
