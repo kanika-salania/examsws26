@@ -393,7 +393,7 @@ var GYMPLAN={0:{from:'08:50',to:'10:30',pref:'08:50'},6:{from:'08:50',to:'10:30'
 function newState(now){
  var today=dstr(now);
  var st=Math.ceil((now.getHours()*60+now.getMinutes()+15)/5)*5;
- return {v:48,exams:[{subj:'aut',name:'Automation Technologies',date:'2027-01-19',time:'13:00'},{subj:'em',name:'Engineering Mechanics',date:'2027-01-22',time:'10:30'},{subj:'cost',name:'Cost Accounting',date:'2027-01-25',time:'08:00'},{subj:'sw',name:'Software Development',date:'2027-01-27',time:'10:30'},{subj:'maths',name:'Mathematics 2',date:'2027-01-28',time:'13:00'}],created:today,startMin:st,updated:0,
+ return {v:49,exams:[{subj:'aut',name:'Automation Technologies',date:'2027-01-19',time:'13:00'},{subj:'em',name:'Engineering Mechanics',date:'2027-01-22',time:'10:30'},{subj:'cost',name:'Cost Accounting',date:'2027-01-25',time:'08:00'},{subj:'sw',name:'Software Development',date:'2027-01-27',time:'10:30'},{subj:'maths',name:'Mathematics 2',date:'2027-01-28',time:'13:00'}],created:today,startMin:st,updated:0,
   settings:{dayStart:'08:00',dayEnd:'22:00',maxStudy:360,walkMin:15,busMin:10,goHomeGap:150,gymMin:65,library:true,libTo:'17:45',wkLibFrom:'11:00',wkLibTo:'16:00',dinnerMin:60,dinnerAt:'18:30',groceryMin:60,cleanMin:30,
    gymDays:[6,0,3],gymPlan:GYMPLAN,groceryDays:[6,3],cleanDays:[6,3],lectureEnd:'2026-12-23'},
   classes:seedClasses(),skip:[],events:[],tasks:seedTasks(),sessions:[],lifeDone:{},bonus:{},
@@ -527,7 +527,7 @@ function planAll(S,now){
  var T=S.tasks.map(function(t){return {t:t,need:Math.max(0,t.mins-t.done-(keptLoad[t.id]||0)),lastEnd:lastKept[t.id]||-1}});
  var tmap={};T.forEach(function(x){tmap[x.t.id]=x});
  var bySubj={};T.forEach(function(x){(bySubj[x.t.subj]=bySubj[x.t.subj]||[]).push(x)});
- var out=[],seq=0;
+ var out=[],seq=0,runM=0;
  function pick(date,abs,placed,prev,room0){
   var el=[],sj;
   for(sj in bySubj){
@@ -560,8 +560,8 @@ function planAll(S,now){
   if(onw){var mm2=abs-dayIdx(date)*1440;onw.forEach(function(w){if(mm2>=toM(w.s)&&mm2<toM(w.e)){var fo=el.filter(function(x){return w.subj.indexOf(x.t.subj)>=0});if(fo.length)el=fo}})}
   var othP=0,p1P=0;for(var ps in placed){if(SUBJ[ps]&&SUBJ[ps].p===1)p1P+=placed[ps];else othP+=placed[ps]}
   var wq=new Date(date+'T12:00:00').getDay(),OQ=(wq===0||wq===6)?120:90;
-  if(othP<OQ&&p1P>=60){var eo=el.filter(function(x){return SUBJ[x.t.subj].p!==1});if(eo.length)el=eo}
-  if(prev&&SUBJ[prev]&&SUBJ[prev].p===1){var en0=el.filter(function(x){return SUBJ[x.t.subj].p!==1});if(en0.length)el=en0}
+  if(othP<OQ&&p1P>=150){var eo=el.filter(function(x){return SUBJ[x.t.subj].p!==1});if(eo.length)el=eo}
+  if(prev&&SUBJ[prev]&&SUBJ[prev].p===1&&runM>=150){var en0=el.filter(function(x){return SUBJ[x.t.subj].p!==1});if(en0.length)el=en0}
   function slack(x){return x.t.due?dayIdx(x.t.due)-dayIdx(date):99}
   var urg=el.filter(function(x){return slack(x)<=2});
   var g1=el.filter(function(x){return SUBJ[x.t.subj].p===1}),g2=el.filter(function(x){return SUBJ[x.t.subj].p!==1});
@@ -572,7 +572,7 @@ function planAll(S,now){
    var s=x.t.subj,rem=sumBy(bySubj[s],function(y){return y.need});
    var sl=slack(x),boost=sl<=0?60:sl<=2?12:sl<=5?3:sl<=9?1.6:1;
    if(urg.length){rem=Math.max(30,sumBy(bySubj[s].filter(function(y){return y.need>0&&y.t.due&&dayIdx(y.t.due)-dayIdx(date)<=2}),function(y){return y.need}));boost=(sl<=0?1.6:sl<=2?1.25:1)*((placed[s]||0)===0?3:1)}
-   var sc=rem*(prev===s?0.6:1)/(1+(placed[s]||0)/90)*boost;
+   var sc=rem*(prev===s?(runM<180?3:0.5):1)/(1+(placed[s]||0)/90)*boost;
    if(sc>bs){bs=sc;best=x}
   });
   return best;
@@ -586,19 +586,19 @@ function planAll(S,now){
   if(date===today)free=subtractIv(free,[{s:0,e:Math.ceil((nm+10)/5)*5}]);
   if(S.rest&&S.rest[date]!=null)free=subtractIv(free,[{s:S.rest[date],e:1440}]);
   if(S.block&&S.block[date])free=subtractIv(free,S.block[date]);
-  var placed={},prev=null;
+  var placed={},prev=null;runM=0;
   free.forEach(function(iv){
    var cur=iv.s;
    while(cap>=15&&iv.e-cur>=((S.pin&&S.pin[date]&&cur>=toM(S.pin[date].s)&&cur<toM(S.pin[date].s)+5)?15:30)&&(cap>=30||(S.pin&&S.pin[date]&&cur<toM(S.pin[date].e)))){
     var abs=dayIdx(date)*1440+cur;
     var p=pick(date,abs,placed,prev,Math.min(iv.e-cur,cap));
     if(!p)break;
-    var n=Math.ceil(p.need/90),size=Math.min(p.need,Math.ceil(p.need/n/5)*5);
+    var n=Math.ceil(p.need/150),size=Math.min(p.need,Math.ceil(p.need/n/5)*5);
     var room=Math.min(iv.e-cur,cap),len=Math.min(size,room);
     if(p.need-len>0&&p.need-len<20&&p.need<=room)len=p.need;
     if(len<20&&len<p.need)break;
     out.push({id:'s'+rid(),date:date,s:cur,e:cur+len,taskId:p.t.id,subj:p.t.subj,status:'todo',uni:!!iv.uni});
-    p.need-=len;if(p.need>0&&p.need<=15)p.need=0;p.lastEnd=abs+len;cap-=len;placed[p.t.subj]=(placed[p.t.subj]||0)+len;prev=p.t.subj;seq++;
+    p.need-=len;if(p.need>0&&p.need<=15)p.need=0;p.lastEnd=abs+len;cap-=len;placed[p.t.subj]=(placed[p.t.subj]||0)+len;runM=(prev===p.t.subj?runM:0)+len;prev=p.t.subj;seq++;
     cur+=len+(len>=45?10:5);
    }
   });
@@ -766,6 +766,7 @@ function reseedTasks(){
   S.tasks=fresh;S.hold={};S.settings.lectureEnd='2026-12-23';
 }
 function migrate(){
+ if(S.v===48){var n48=nowD();S.v=49;planAll(S,n48);return}
  if(S.v===47){
   var n47=nowD(),nm47=n47.getHours()*60+n47.getMinutes(),td47=dstr(n47);
   S.sessions=S.sessions.filter(function(x){return !(x.date===td47&&(x.status==='todo'||x.status==='missed')&&x.s<nm47)});
