@@ -551,7 +551,7 @@ var GYMPLAN={0:{from:'08:50',to:'10:30',pref:'08:50'},6:{from:'08:50',to:'10:30'
 function newState(now){
  var today=dstr(now);
  var st=Math.ceil((now.getHours()*60+now.getMinutes()+15)/5)*5;
- return {v:65,exams:[{subj:'aut',name:'Automation Technologies',date:'2027-01-19',time:'13:00'},{subj:'em',name:'Engineering Mechanics',date:'2027-01-22',time:'10:30'},{subj:'cost',name:'Cost Accounting',date:'2027-01-25',time:'08:00'},{subj:'sw',name:'Software Development',date:'2027-01-27',time:'10:30'},{subj:'maths',name:'Mathematics 2',date:'2027-01-28',time:'13:00'}],created:today,startMin:st,updated:0,
+ return {v:67,exams:[{subj:'aut',name:'Automation Technologies',date:'2027-01-19',time:'13:00'},{subj:'em',name:'Engineering Mechanics',date:'2027-01-22',time:'10:30'},{subj:'cost',name:'Cost Accounting',date:'2027-01-25',time:'08:00'},{subj:'sw',name:'Software Development',date:'2027-01-27',time:'10:30'},{subj:'maths',name:'Mathematics 2',date:'2027-01-28',time:'13:00'}],created:today,startMin:st,updated:0,
   settings:{dayStart:'08:00',dayEnd:'22:00',maxStudy:360,walkMin:15,busMin:10,goHomeGap:150,gymMin:65,library:true,libTo:'17:45',wkLibFrom:'11:00',wkLibTo:'16:00',dinnerMin:60,dinnerAt:'18:30',groceryMin:60,cleanMin:30,
    gymDays:[6,0,3],gymPlan:GYMPLAN,groceryDays:[6,3],cleanDays:[6,3],lectureEnd:'2026-12-23'},
   classes:seedClasses(),skip:[],events:[],tasks:seedTasks(),sessions:[],lifeDone:{},bonus:{},
@@ -930,6 +930,18 @@ function reseedTasks(){
 function migrate(){
 
 
+
+
+ if(S.v===66){
+  var n66=nowD();S.once=S.once||{};
+  var o66=S.once['2026-12-18']=S.once['2026-12-18']||{};delete o66.gym;o66.nogym=true;delete o66.lunch;o66.nolunch=true;
+  S.v=67;planAll(S,n66);return;
+ }
+ if(S.v===65){
+  var n65=nowD();S.once=S.once||{};
+  var o65=S.once['2026-12-18']=S.once['2026-12-18']||{};o65.late=true;o65.libTo='22:00';o65.dinnerMin=30;
+  S.v=66;planAll(S,n65);return;
+ }
  if(S.v===64){
   var n62=nowD(),old62=S.tasks||[],fresh62=seedTasks(),kk62=function(t){return t.subj+'|'+t.topic+'|'+t.kind},bk={},im={},cu=[];
   old62.forEach(function(t){if(t.subj==='em'&&t.topic==='Setup + recipe: method cards, start the binder, 1.2.1 and 1.2.2')t.topic='Setup + recipe: method cards, start the binder, truss practice 1.6.2, 1.7.1, 1.7.2'});
