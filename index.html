@@ -551,7 +551,7 @@ var GYMPLAN={0:{from:'08:50',to:'10:30',pref:'08:50'},6:{from:'08:50',to:'10:30'
 function newState(now){
  var today=dstr(now);
  var st=Math.ceil((now.getHours()*60+now.getMinutes()+15)/5)*5;
- return {v:72,exams:[{subj:'aut',name:'Automation Technologies',date:'2027-01-19',time:'13:00'},{subj:'em',name:'Engineering Mechanics',date:'2027-01-22',time:'10:30'},{subj:'cost',name:'Cost Accounting',date:'2027-01-25',time:'08:00'},{subj:'sw',name:'Software Development',date:'2027-01-27',time:'10:30'},{subj:'maths',name:'Mathematics 2',date:'2027-01-28',time:'13:00'}],created:today,startMin:st,updated:0,
+ return {v:74,exams:[{subj:'aut',name:'Automation Technologies',date:'2027-01-19',time:'13:00'},{subj:'em',name:'Engineering Mechanics',date:'2027-01-22',time:'10:30'},{subj:'cost',name:'Cost Accounting',date:'2027-01-25',time:'08:00'},{subj:'sw',name:'Software Development',date:'2027-01-27',time:'10:30'},{subj:'maths',name:'Mathematics 2',date:'2027-01-28',time:'13:00'}],created:today,startMin:st,updated:0,
   settings:{dayStart:'08:00',dayEnd:'22:00',maxStudy:360,walkMin:15,busMin:10,goHomeGap:150,gymMin:65,library:true,libTo:'17:45',wkLibFrom:'11:00',wkLibTo:'16:00',dinnerMin:60,dinnerAt:'18:30',groceryMin:60,cleanMin:30,
    gymDays:[6,0,3],gymPlan:GYMPLAN,groceryDays:[6,3],cleanDays:[6,3],lectureEnd:'2026-12-23'},
   classes:seedClasses(),skip:[],events:[],tasks:seedTasks(),sessions:[],lifeDone:{},bonus:{},
@@ -936,6 +936,22 @@ function migrate(){
 
 
 
+
+
+
+ if(S.v===73){
+  var n73=nowD();S.once=S.once||{};S.rest=S.rest||{};
+  S.tasks.forEach(function(t){if(t.subj==='rev'&&/^(Folder setup and Moodle sync|Moodle sync, 2)$/.test(t.topic)){t.done=t.mins}});
+  var o73=S.once['2026-12-20']=S.once['2026-12-20']||{};o73.libTo='19:00';o73.late=true;o73.dinnerMin=30;o73.dinnerAt='19:30';
+  S.rest['2026-12-20']=19*60;
+  S.v=74;planAll(S,n73);return;
+ }
+ if(S.v===72){
+  var n72=nowD();
+  S.tasks.forEach(function(t){if(t.subj==='maths'&&/^1\.1 Vectors, matrices and linear systems, day 2/.test(t.topic)){t.done=0;t.reviewAdded=false}});
+  S.sessions=S.sessions.filter(function(x){var t=S.tasks.filter(function(y){return y.id===x.taskId})[0];return !(x.status==='todo'&&t&&t.subj==='maths'&&/^1\.2 /.test(t.topic)&&x.date==='2026-12-20')});
+  S.v=73;planAll(S,n72);return;
+ }
 
  if(S.v===71){
   var n71=nowD(),nm71=n71.getHours()*60+n71.getMinutes(),td71=dstr(n71);
