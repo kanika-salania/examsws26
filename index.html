@@ -551,7 +551,7 @@ var GYMPLAN={0:{from:'08:50',to:'10:30',pref:'08:50'},6:{from:'08:50',to:'10:30'
 function newState(now){
  var today=dstr(now);
  var st=Math.ceil((now.getHours()*60+now.getMinutes()+15)/5)*5;
- return {v:74,exams:[{subj:'aut',name:'Automation Technologies',date:'2027-01-19',time:'13:00'},{subj:'em',name:'Engineering Mechanics',date:'2027-01-22',time:'10:30'},{subj:'cost',name:'Cost Accounting',date:'2027-01-25',time:'08:00'},{subj:'sw',name:'Software Development',date:'2027-01-27',time:'10:30'},{subj:'maths',name:'Mathematics 2',date:'2027-01-28',time:'13:00'}],created:today,startMin:st,updated:0,
+ return {v:77,exams:[{subj:'aut',name:'Automation Technologies',date:'2027-01-19',time:'13:00'},{subj:'em',name:'Engineering Mechanics',date:'2027-01-22',time:'10:30'},{subj:'cost',name:'Cost Accounting',date:'2027-01-25',time:'08:00'},{subj:'sw',name:'Software Development',date:'2027-01-27',time:'10:30'},{subj:'maths',name:'Mathematics 2',date:'2027-01-28',time:'13:00'}],created:today,startMin:st,updated:0,
   settings:{dayStart:'08:00',dayEnd:'22:00',maxStudy:360,walkMin:15,busMin:10,goHomeGap:150,gymMin:65,library:true,libTo:'17:45',wkLibFrom:'11:00',wkLibTo:'16:00',dinnerMin:60,dinnerAt:'18:30',groceryMin:60,cleanMin:30,
    gymDays:[6,0,3],gymPlan:GYMPLAN,groceryDays:[6,3],cleanDays:[6,3],lectureEnd:'2026-12-23'},
   classes:seedClasses(),skip:[],events:[],tasks:seedTasks(),sessions:[],lifeDone:{},bonus:{},
@@ -939,6 +939,32 @@ function migrate(){
 
 
 
+
+
+
+ if(S.v===76){
+  var n76=nowD(),nm76=n76.getHours()*60+n76.getMinutes(),td76=dstr(n76);
+  S.once=S.once||{};S.rest=S.rest||{};
+  S.sessions=S.sessions.filter(function(x){return !((x.date<td76||(x.date===td76&&x.s<nm76))&&(x.status==='todo'||x.status==='missed'||x.status==='running'))});
+  if(!S.tasks.some(function(t){return t.id==='shk1'}))S.tasks.unshift({id:'shk1',subj:'rev',topic:'SHK timesheet: fill in and send',kind:'review',mins:30,done:0,after:[],notBefore:null,due:'2026-12-21',note:'Fill in your hours, check the dates and totals, then send it to your supervisor. Done means sent.'});
+  var o76=S.once['2026-12-21']=S.once['2026-12-21']||{};o76.dinnerAt='19:15';o76.dinnerMin=30;
+  S.rest['2026-12-21']=19*60;S.pin=S.pin||{};S.pin['2026-12-21']={s:'15:20',e:'16:00',subj:'rev'};
+  S.v=77;planAll(S,n76);return;
+ }
+ if(S.v===75){
+  var n75=nowD();S.capMax=S.capMax||{};
+  S.events.forEach(function(e){if(e.kind==='away'&&e.date==='2026-12-22')e.studyMin=480});
+  delete S.capMax['2026-12-23'];delete S.capMax['2026-12-31'];
+  S.events=S.events.filter(function(e){return !/^off[0-3]$/.test(e.id)});
+  ['2026-12-24','2026-12-25','2026-12-26','2026-12-31','2027-01-01'].forEach(function(d){S.capMax[d]=300});
+  S.v=76;planAll(S,n75);return;
+ }
+ if(S.v===74){
+  var n74=nowD();
+  S.events=S.events.filter(function(e){return !(e.kind==='away'&&e.date==='2026-12-22')});
+  S.events.push({id:'e'+rid(),kind:'away',title:'Back in Munich',date:'2026-12-22',endDate:'2027-01-02',studyMin:300});
+  S.v=75;planAll(S,n74);return;
+ }
  if(S.v===73){
   var n73=nowD();S.once=S.once||{};S.rest=S.rest||{};
   S.tasks.forEach(function(t){if(t.subj==='rev'&&/^(Folder setup and Moodle sync|Moodle sync, 2)$/.test(t.topic)){t.done=t.mins}});
@@ -1485,10 +1511,7 @@ function migrate(){
 }
 function ensureDefaults(){
  var ch=false;S.events=S.events||[];
- [['2026-12-24','Christmas off'],['2026-12-25','Christmas off'],['2026-12-26','Christmas off'],['2027-01-01','New Year off']].forEach(function(o,i){
-  if(!S.events.some(function(e){return e.id==='off'+i})){S.events.push({id:'off'+i,kind:'social',title:o[1],date:o[0],endDate:o[0],allDay:true,start:'00:00',end:'23:59',travel:0});ch=true}});
  S.capMax=S.capMax||{};
- ['2026-12-23','2026-12-31'].forEach(function(d){if(S.capMax[d]==null){S.capMax[d]=240;ch=true}});
  if((S.settings.maxStudy||0)<420){S.settings.maxStudy=420;ch=true}
  return ch}
 function boot2(){
