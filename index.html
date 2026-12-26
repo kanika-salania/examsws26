@@ -597,7 +597,7 @@ function dayModel(S,date){
   if(ev.kind==='away'){away=ev;return}
  });
  if(away){win=[toM(st.awayFrom||'08:00'),toM(st.awayTo||'21:00')];cap=away.studyMin==null?120:away.studyMin;
-  [{key:'ready',title:'Get up and ready',sub:'Breakfast, shower, then start',icon:'sun',mins:30,from:win[0],to:win[0]+30,pref:win[0]},{key:'lunch',title:'Lunch break',icon:'pot',mins:45,from:toM('12:00'),to:toM('14:30'),pref:toM('12:45')},{key:'dinner',title:'Dinner',icon:'pot',mins:45,from:toM('18:30'),to:toM('20:00'),pref:toM('19:00')}].forEach(function(f){var ss=placeFlex(blocks,f);if(ss!=null&&ss+f.mins>first)blocks.push({type:'life',key:f.key,s:ss,e:ss+f.mins,title:f.title,sub:f.sub||'',icon:f.icon,cat:'body',date:date})})}
+  [{key:'ready',title:'Get up and ready',sub:'Breakfast, shower, then start',icon:'sun',mins:30,from:win[0],to:win[0]+30,pref:win[0]},{key:'lunch',title:'Lunch break',icon:'pot',mins:45,from:toM('12:00'),to:toM('14:30'),pref:toM('12:45')},{key:'dinner',title:'Dinner',icon:'pot',mins:45,from:toM('18:30'),to:toM('20:15'),pref:toM(((S.once||{})[date]||{}).dinnerAt||'19:00')}].forEach(function(f){var ss=placeFlex(blocks,f);if(ss!=null&&ss+f.mins>first)blocks.push({type:'life',key:f.key,s:ss,e:ss+f.mins,title:f.title,sub:f.sub||'',icon:f.icon,cat:'body',date:date})})}
  S.events.forEach(function(ev){
   if(ev.kind==='away'||ev.date!==date)return;
   if(ev.allDay){blocks.push({type:'event',s:win[0],e:win[1],title:ev.title,sub:'All day',id:ev.id,kind:ev.kind,allDay:true});cap=0;return}
@@ -1049,6 +1049,15 @@ function migrate(){
 
 
 
+ if(S.v===83){
+  var n83=nowD(),d83='2026-12-26';
+  if(dstr(n83)===d83){
+   S.sessions=S.sessions.filter(function(x){return !(x.date===d83&&(x.status==='todo'||x.status==='missed'))});
+   S.focus=S.focus||{};S.focus[d83]=['aut','rev'];
+   S.once=S.once||{};(S.once[d83]=S.once[d83]||{}).dinnerAt='19:20';
+  }
+  S.v=84;planAll(S,n83);return;
+ }
  if(S.v===82){
   var n82=nowD(),d82='2026-12-26';
   if(dstr(n82)===d82){
