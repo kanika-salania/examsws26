@@ -596,8 +596,8 @@ function dayModel(S,date){
   if(!inr)return;
   if(ev.kind==='away'){away=ev;return}
  });
- if(away){win=[toM(st.awayFrom||'08:00'),toM(st.awayTo||'21:00')];cap=away.studyMin==null?120:away.studyMin;
-  [{key:'ready',title:'Get up and ready',sub:'Breakfast, shower, then start',icon:'sun',mins:30,from:win[0],to:win[0]+30,pref:win[0]},{key:'lunch',title:'Lunch break',icon:'pot',mins:45,from:toM('12:00'),to:toM('14:30'),pref:toM('12:45')},{key:'dinner',title:'Dinner',icon:'pot',mins:45,from:toM('18:30'),to:toM('20:15'),pref:toM(((S.once||{})[date]||{}).dinnerAt||'19:00')}].forEach(function(f){var ss=placeFlex(blocks,f);if(ss!=null&&ss+f.mins>first)blocks.push({type:'life',key:f.key,s:ss,e:ss+f.mins,title:f.title,sub:f.sub||'',icon:f.icon,cat:'body',date:date})})}
+ if(away){win=[toM(st.awayFrom||'08:00'),toM(((S.once||{})[date]||{}).awayTo||st.awayTo||'21:00')];cap=away.studyMin==null?120:away.studyMin;
+  [{key:'ready',title:'Get up and ready',sub:'Breakfast, shower, then start',icon:'sun',mins:30,from:win[0],to:win[0]+30,pref:win[0]},{key:'lunch',title:'Lunch break',icon:'pot',mins:45,from:toM('12:00'),to:toM('15:00'),pref:toM(((S.once||{})[date]||{}).lunchAt||'12:45')},{key:'dinner',title:'Dinner',icon:'pot',mins:45,from:toM('18:30'),to:toM('20:15'),pref:toM(((S.once||{})[date]||{}).dinnerAt||'19:00')}].forEach(function(f){var ss=placeFlex(blocks,f);if(ss!=null&&ss+f.mins>first)blocks.push({type:'life',key:f.key,s:ss,e:ss+f.mins,title:f.title,sub:f.sub||'',icon:f.icon,cat:'body',date:date})})}
  S.events.forEach(function(ev){
   if(ev.kind==='away'||ev.date!==date)return;
   if(ev.allDay){blocks.push({type:'event',s:win[0],e:win[1],title:ev.title,sub:'All day',id:ev.id,kind:ev.kind,allDay:true});cap=0;return}
@@ -731,6 +731,8 @@ function planAll(S,now){
   }
   if(room0!=null&&room0<45)el=el.filter(function(x){return x.need<=room0});
   if(room0!=null)el=el.filter(function(x){return x.t.kind!=='mock'||x.need<=room0||x.need>200});
+  var la=S.later&&S.later[date];
+  if(la)el=el.filter(function(x){return !la[x.t.subj]||abs-dayIdx(date)*1440>=toM(la[x.t.subj])});
   var fd=S.focus&&S.focus[date];
   if(fd)el=el.filter(function(x){return fd.indexOf(x.t.subj)>=0});
   if(!el.length)return null;
@@ -1049,6 +1051,21 @@ function migrate(){
 
 
 
+ if(S.v===85){
+  var n85=nowD(),d85='2026-12-27';
+  S.tasks.forEach(function(t){if(/^SHK timesheet/.test(t.topic))t.done=t.mins});
+  S.sessions=S.sessions.filter(function(x){return !(x.date===d85&&dstr(n85)===d85&&x.s<840&&(x.status==='todo'||x.status==='missed'))});
+  S.once=S.once||{};(S.once[d85]=S.once[d85]||{}).lunchAt='14:00';
+  S.v=86;planAll(S,n85);return;
+ }
+ if(S.v===84){
+  var n84=nowD(),d84='2026-12-27';
+  S.sessions=S.sessions.filter(function(x){return !((x.date<d84&&x.date>='2026-12-26'||(x.date===d84&&(x.s<720||dstr(n84)===d84)))&&(x.status==='todo'||x.status==='missed'))});
+  S.later=S.later||{};S.later[d84]={maths:'17:30'};
+  S.tasks.forEach(function(t){if(t.subj==='maths'&&t.note)t.note=t.note.replace('one official exercise with the solution beside it, then the next ones alone.','work the exercises out yourself. Stuck for 8 min: open only the first-line hint in your guide, not the solution, and keep going. Solve one fully, then write just the setup for two more.')});
+  S.tasks=S.tasks.filter(function(t){return !(/^Mixed recall round 1:/.test(t.topic)&&!t.done)});
+  repace(S,dstr(n84));S.v=85;planAll(S,n84);return;
+ }
  if(S.v===83){
   var n83=nowD(),d83='2026-12-26';
   if(dstr(n83)===d83){
