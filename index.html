@@ -1060,6 +1060,7 @@ function migrate(){
 
 
 
+ if(S.v===88){S.v=89;planAll(S,nowD());return}
  if(S.v===87){
   var n87=nowD(),d87='2026-12-27';
   if(dstr(n87)===d87){
@@ -1837,6 +1838,28 @@ function lifeStats(date){
  dm.blocks.forEach(function(x){if(x.type!=='life')return;var tg=x.cat==='body'?b:h;tg.t++;if(S.lifeDone[date+'|'+x.key])tg.d++});
  return {body:b,home:h};
 }
+var FIN={theory:'Finish line: one exercise solved without the solution, and one redone from a blank page.',ex:'Finish line: the worked answer on paper, plus the first step written from memory.',mock:'Finish line: every question answered, marked, and mistakes in the error log.',review:'Finish line: written from memory first, then checked.'};
+function mustHTML(today,nm){
+ var ss=S.sessions.filter(function(x){return x.date===today&&(x.status==='todo'||x.status==='running'||x.status==='done')}).sort(function(a,b){return a.s-b.s});
+ if(!S.must||S.must.d!==today){
+  if(!ss.length)return '';
+  var ids=[],by=0,ct={},op=ss.filter(function(x){return x.status!=='done'}),big=op.filter(function(x){return x.e-x.s>=40});(big.length?big:op).forEach(function(x){if(ids.length<3&&ids.indexOf(x.taskId)<0&&(ct[x.subj]||0)<2){ids.push(x.taskId);ct[x.subj]=(ct[x.subj]||0)+1;by=x.e}});
+  if(!ids.length)return '';
+  S.must={d:today,ids:ids,by:Math.min(by+30,1435)};persist();
+ }
+ var rows=S.must.ids.map(function(id){var t=taskOf(id);if(!t)return null;var mine=ss.filter(function(x){return x.taskId===id}),ok=mine.some(function(x){return x.status==='done'})||(t.done||0)>=t.mins,nx=mine.filter(function(x){return x.status!=='done'})[0];return {t:t,ok:ok,x:nx}}).filter(Boolean);
+ if(!rows.length)return '';
+ var d=rows.filter(function(r){return r.ok}).length,all=d===rows.length,left=S.must.by-nm;
+ var late=ss.filter(function(x){return x.status==='todo'&&x.s+5<=nm&&nm<x.e})[0],run=ss.some(function(x){return x.status==='running'});
+ var h='<section class="card" style="border:2px solid '+(all?'var(--ok)':left<0?'var(--bad)':'var(--accent)')+'"><div class="row"><h2 class="grow" style="margin:0">Must do today</h2><span class="tag '+(all?'ok':left<0?'bad':'now')+'">'+(all?'All done':left<0?'Past '+toT(S.must.by):fmtDur(left)+' left')+'</span></div>'+
+  '<div class="small muted" style="margin:2px 0 8px">'+(all?'You won the day. Everything after this is a bonus.':'Finish these '+(rows.length>1?rows.length+' ':'')+'by '+toT(S.must.by)+'. Everything after that is a bonus.')+'</div>';
+ if(late&&!run&&!all)h+='<div class="note" style="background:var(--bad);color:#fff;border-radius:12px;padding:10px;margin-bottom:8px"><b>'+(nm-late.s)+' min late for '+esc(SUBJ[late.subj].name)+'.</b> Start now, even a short session counts. <button class="btn sm" style="margin-left:6px;background:#fff;color:var(--bad)" data-act="start" data-id="'+late.id+'">Start</button></div>';
+ h+=rows.map(function(r){return '<div class="trow"><span style="width:22px;text-align:center;font-weight:900;color:'+(r.ok?'var(--ok)':SUBJ[r.t.subj].col)+'">'+(r.ok?'\u2713':'\u25cb')+'</span><div class="grow"><div style="font-weight:700'+(r.ok?';opacity:.6':'')+'">'+esc(SUBJ[r.t.subj].name)+': '+esc(r.t.topic)+'</div>'+(r.ok?'':'<div class="tiny muted">'+(r.x?toT(r.x.s)+'. ':'')+(FIN[r.t.kind]||'')+'</div>')+'</div></div>'}).join('');
+ var ex=(S.exams||[]).filter(function(e){return e.date>today}).sort(function(a,b){return a.date<b.date?-1:1})[0];
+ if(ex){var lf=sumBy(S.tasks.filter(function(t){return t.subj===ex.subj}),function(t){return Math.max(0,t.mins-(t.done||0))}),dd=dayIdx(ex.date)-dayIdx(today),td=sumBy(ss.filter(function(x){return x.subj===ex.subj&&x.status==='done'}),function(x){return x.credit||0});
+  h+='<div class="small" style="margin-top:10px;padding-top:10px;border-top:1.5px solid var(--line)"><b>'+esc(ex.name)+' in '+dd+' day'+(dd===1?'':'s')+'.</b> '+fmtDur(lf)+' left, so about <b>'+fmtDur(Math.ceil(lf/dd/5)*5)+' a day</b>. Today: '+fmtDur(td)+' done.</div>'}
+ return h+'</section>';
+}
 function viewToday(){
  var n=nowD(),today=dstr(n),nm=nowM(),li=lvlInfo(),sm=summary(S,today);
  var ls=lifeStats(today);
@@ -1846,8 +1869,9 @@ function viewToday(){
   '<span class="chip" style="color:var(--life)">'+ic('coin')+'<span style="color:var(--ink)">'+S.pet.coins+'</span></span></div>'+
   '<div class="stage">'+pipSVG({mood:moodNow(),worn:S.pet.worn})+'<div class="bubble">'+esc(pipSays())+'</div></div><div class="quote">'+esc(kyQuote())+'</div>'+'<span class="spark" style="left:18px;top:62px">\u2726</span><span class="spark" style="right:22px;top:48px;animation-delay:.8s">\u2727</span><span class="spark" style="right:40px;top:120px;animation-delay:1.5s">\u2726</span>'+
   '<div style="height:34px"></div><div class="lvl"><span class="disp">Lv '+li.l.level+' '+li.title+'</span><div class="xp" title="'+li.l.cur+' of '+li.l.need+' XP"><i style="width:'+Math.round(li.l.cur/li.l.need*100)+'%"></i></div></div></section>';
+ h+=mustHTML(today,nm);
  h+='<section class="card"><div class="big-left"><span class="disp">'+fmtDur(sm.left)+'</span><span class="muted">of study left today</span></div>'+
-  '<div class="small muted" style="margin:2px 0 12px">'+(sm.free>0?fmtDur(sm.free)+' still free after your plan. ':'No free time left today. ')+(S.overflow>0?'<b style="color:var(--accent)">'+fmtDur(S.overflow)+' moves into the last days before the exams.</b>':'Everything fits before 12 Jan.')+'</div>'+
+  '<div class="small muted" style="margin:2px 0 12px">'+(sm.free>0?fmtDur(sm.free)+' still free after your plan. ':'No free time left today. ')+(S.overflow>0?'<b style="color:var(--accent)">'+fmtDur(S.overflow)+' moves into the last days before the exams.</b>':'Everything fits before your exams.')+'</div>'+
   '<div class="rings"><div>'+ringSVG(sp,'var(--ok)',sm.n?sm.done+'/'+sm.n:'-')+'<div class="small"><b>Study</b></div></div>'+
   '<div>'+ringSVG(ls.body.t?ls.body.d/ls.body.t:0,'var(--social)',ls.body.t?ls.body.d+'/'+ls.body.t:'-')+'<div class="small"><b>Body</b></div></div>'+
   '<div>'+ringSVG(ls.home.t?ls.home.d/ls.home.t:0,'var(--life)',ls.home.t?ls.home.d+'/'+ls.home.t:'-')+'<div class="small"><b>Home</b></div></div>'+(S.sessions.some(function(x){return x.date===today&&x.status==='todo'&&x.s>=nm})?'<div style="margin-top:12px;text-align:center"><button class="btn sm ghost" data-act="doneToday">I\u2019m done for today, move the rest</button></div>':'')+((S.once&&S.once[today]&&S.once[today].late)?'':'<div style="margin-top:8px;text-align:center"><button class="btn sm ghost" data-act="lateNight">Make today a late library night</button></div>')+'</section>';
