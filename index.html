@@ -596,8 +596,8 @@ function dayModel(S,date){
   if(!inr)return;
   if(ev.kind==='away'){away=ev;return}
  });
- if(away){win=[toM(st.awayFrom||'08:00'),toM(((S.once||{})[date]||{}).awayTo||st.awayTo||'21:00')];cap=away.studyMin==null?120:away.studyMin;
-  [{key:'ready',title:'Get up and ready',sub:'Breakfast, shower, then start',icon:'sun',mins:30,from:win[0],to:win[0]+30,pref:win[0]},{key:'lunch',title:'Lunch break',icon:'pot',mins:45,from:toM('12:00'),to:toM('15:00'),pref:toM(((S.once||{})[date]||{}).lunchAt||'12:45')},{key:'dinner',title:'Dinner',icon:'pot',mins:45,from:toM('18:30'),to:toM('20:15'),pref:toM(((S.once||{})[date]||{}).dinnerAt||'19:00')}].forEach(function(f){var ss=placeFlex(blocks,f);if(ss!=null&&ss+f.mins>first)blocks.push({type:'life',key:f.key,s:ss,e:ss+f.mins,title:f.title,sub:f.sub||'',icon:f.icon,cat:'body',date:date})})}
+ if(away){win=[toM(((S.once||{})[date]||{}).awayFrom||st.awayFrom||'08:00'),toM(((S.once||{})[date]||{}).awayTo||st.awayTo||'21:00')];cap=away.studyMin==null?120:away.studyMin;
+  [{key:'ready',title:'Get up and ready',sub:'Breakfast, shower, then start',icon:'sun',mins:30,from:win[0],to:win[0]+30,pref:win[0]},{key:'lunch',title:'Lunch break',icon:'pot',mins:45,from:toM('12:00'),to:toM('15:00'),pref:toM(((S.once||{})[date]||{}).lunchAt||'12:45')},{key:'dinner',title:'Dinner',icon:'pot',mins:45,from:toM('18:30'),to:toM('20:15'),pref:toM(((S.once||{})[date]||{}).dinnerAt||'19:00')}].forEach(function(f){var ss=placeFlex(blocks,f);if(ss!=null&&S.events.some(function(ev){return ev.kind!=='away'&&ev.date===date&&!ev.allDay&&toM(ev.start)<ss+f.mins&&toM(ev.end)>ss}))ss=null;if(ss!=null&&ss+f.mins>first)blocks.push({type:'life',key:f.key,s:ss,e:ss+f.mins,title:f.title,sub:f.sub||'',icon:f.icon,cat:'body',date:date})})}
  S.events.forEach(function(ev){
   if(ev.kind==='away'||ev.date!==date)return;
   if(ev.allDay){blocks.push({type:'event',s:win[0],e:win[1],title:ev.title,sub:'All day',id:ev.id,kind:ev.kind,allDay:true});cap=0;return}
@@ -1024,6 +1024,15 @@ function mathsNotes81(S){
   else t.note=(/Correct mock|105/.test(t.topic)?'':DR)+n;
  });
 }
+function fitPlan(S,now){
+ var O=[['rev',/^Wrap-up|^Final check/],['em',/^Redo shaky/],['sw',/^Redo shaky/],['cost',/^Redo shaky/],['aut',/^Redo shaky/],['cost',/CAS speed/],['sw',/^Exercise sheets/],['cost',/rapid round/],['sw',/^Automation week/],['sw',/^L1 /],['em',/^Second-tier/],['md',/./],['maths',/^Redo all 105.*part 2/],['cost',/price calc, process/],['sw',/^Debugging day 2/],['cost',/^Ch4 group/],['sw',/^Redo the 3/],['rev',/^Mixed recall round (3|5|7):/],['em',/^Deflection/],['rev',/^Mixed recall/]];
+ S.cut=S.cut||[];
+ for(var i=0;i<O.length&&S.overflow>15;i++){
+  var l=S.tasks.filter(function(t){return t.subj===O[i][0]&&O[i][1].test(t.topic)&&!t.done&&!t.fix});
+  if(O[i][0]==='md')l=l.slice(3);
+  while(l.length&&S.overflow>15){var t=l.pop(),was=S.overflow,keep=S.tasks;S.tasks=keep.filter(function(x){return x!==t});planAll(S,now);if(S.overflow<=was-10)S.cut.push({subj:t.subj,topic:t.topic,mins:t.mins});else{S.tasks=keep;planAll(S,now)}}
+ }
+}
 function repace(S,from){
  var LD={aut:'2027-01-08',em:'2027-01-12',maths:'2027-01-11',sw:'2027-01-15',cost:'2027-01-17'};
  var open=function(t){return (t.done||0)<t.mins};
@@ -1051,6 +1060,26 @@ function migrate(){
 
 
 
+ if(S.v===87){
+  var n87=nowD(),d87='2026-12-27';
+  if(dstr(n87)===d87){
+   if(S.rest)delete S.rest[d87];
+   S.once=S.once||{};(S.once[d87]=S.once[d87]||{}).awayTo='22:00';
+   S.focus=S.focus||{};S.focus[d87]=['aut'];
+  }
+  S.tasks.forEach(function(t){if(/^Binder final/.test(t.topic)&&!t.done){t.fix={d:'2027-01-21',at:'10:00'};t.due='2027-01-21';t.after=[];t.notBefore=null}});
+  S.v=88;planAll(S,n87);fitPlan(S,n87);return;
+ }
+ if(S.v===86){
+  var n86=nowD(),d86='2026-12-27',f86=dstr(n86)===d86?'2026-12-28':dstr(n86);
+  S.sessions=S.sessions.filter(function(x){return !(x.date===d86&&(x.status==='todo'||x.status==='missed'))});
+  S.rest=S.rest||{};S.rest[d86]=20*60;
+  [{id:'ebday1',kind:'other',title:'Get ready',date:'2026-12-29',endDate:'2026-12-29',start:'17:00',end:'18:00',travel:0},
+   {id:'ebday2',kind:'social',title:'Friend\u2019s birthday',date:'2026-12-29',endDate:'2026-12-29',start:'18:00',end:'23:30',travel:0},
+   {id:'evisb',kind:'other',title:'Vision board',date:'2026-12-30',endDate:'2026-12-30',start:'19:45',end:'21:15',travel:0}].forEach(function(e){if(!S.events.some(function(x){return x.id===e.id}))S.events.push(e)});
+  S.once=S.once||{};(S.once['2026-12-30']=S.once['2026-12-30']||{}).awayFrom='09:00';
+  repace(S,f86);S.v=87;planAll(S,n86);fitPlan(S,n86);return;
+ }
  if(S.v===85){
   var n85=nowD(),d85='2026-12-27';
   S.tasks.forEach(function(t){if(/^SHK timesheet/.test(t.topic))t.done=t.mins});
@@ -2012,6 +2041,7 @@ function roadmapHTML(){
  h+='<div class="note" style="margin-top:8px">Every day mixes subjects in short blocks. A 30 minute mixed recall round every second day brings all five subjects back until 9 Jan, then the mocks do that job. Maths gets a block every day.</div></section>';
  var mk=S.tasks.filter(function(t){return t.kind==='mock'}).map(function(t){var ss=S.sessions.filter(function(x){return x.taskId===t.id&&(x.status==='todo'||x.status==='running')}).sort(function(a,b){return a.date<b.date?-1:1})[0];return {t:t,x:ss,ok:(t.done||0)>=t.mins}}).sort(function(a,b){var p=a.x?a.x.date+toT(a.x.s):(a.t.due||'9'),q=b.x?b.x.date+toT(b.x.s):(b.t.due||'9');return p<q?-1:1});
  h+='<section class="card"><h3 style="margin:0 0 4px">Mock test calendar</h3><div class="small muted" style="margin:0 0 6px">These dates are locked. Other study moves around them.</div>'+mk.map(function(m){return '<div class="trow"><span style="width:88px;font-weight:800" class="small">'+(m.ok?'Done':m.x?fmtDay(m.x.date):'No slot')+'</span><span style="color:'+SUBJ[m.t.subj].col+'">\u25cf</span><div class="grow small" style="font-weight:700'+(m.ok?';opacity:.6':'')+'">'+esc(m.t.topic)+(m.x?' <span class="muted" style="font-weight:400">'+toT(m.x.s)+'</span>':'')+'</div></div>'}).join('')+'</section>';
+ if(S.cut&&S.cut.length)h+='<section class="card"><h3 style="margin:0 0 4px">Cut to make it fit</h3><div class="small muted" style="margin:0 0 6px">Lowest-priority blocks, only as many as needed. Tell Claude if you get ahead and want one back.</div>'+S.cut.map(function(c){return '<div class="trow small"><span style="color:'+SUBJ[c.subj].col+'">\u25cf</span><div class="grow">'+esc(c.topic)+' <span class="muted">'+fmtDur(c.mins)+'</span></div></div>'}).join('')+'</section>';
  h+='<h3 style="margin:16px 2px 8px">Your exams, in order</h3>';
  ex.forEach(function(e){
   var sj=e.subj,ts=S.tasks.filter(function(t){return t.subj===sj});
