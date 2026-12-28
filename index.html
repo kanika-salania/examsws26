@@ -1044,6 +1044,7 @@ function repace(S,from){
   else pace(l,from,LD[sj]);
   pace(all.filter(function(t){return /^Redo shaky/.test(t.topic)}),addD(from,1),addD(LD[sj],-2))});
 }
+function dm94(S,d){var u=0;S.sessions.forEach(function(x){if(x.date===d&&(x.status==='done'||x.status==='running'))u+=x.status==='done'&&x.credit!=null?Math.max(x.credit,x.e-x.s):x.e-x.s});return Math.max(u,420)}
 function migrate(){
 
 
@@ -1060,6 +1061,16 @@ function migrate(){
 
 
 
+ if(S.v===94){
+  var n94=nowD(),d94='2026-12-28';
+  S.sessions=S.sessions.filter(function(x){return !(x.date===d94&&(x.status==='todo'||x.status==='missed'))});
+  if(dstr(n94)===d94){
+   S.once=S.once||{};(S.once[d94]=S.once[d94]||{}).awayTo='23:45';
+   S.focus=S.focus||{};S.focus[d94]=['aut','cost','em'];
+   var u94=dm94(S,d94);S.capMax=S.capMax||{};delete S.capMax[d94];S.capBoost=S.capBoost||{};S.capBoost[d94]=u94+60;
+  }
+  S.v=95;planAll(S,n94);fitPlan(S,n94);return;
+ }
  if(S.v===93){
   var n93=nowD(),find=function(re){return S.tasks.filter(function(t){return t.subj==='em'&&re.test(t.topic)&&!/^Redo shaky/.test(t.topic)})[0]};
   var mo=find(/^Mohr/);
