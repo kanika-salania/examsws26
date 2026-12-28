@@ -1060,6 +1060,33 @@ function migrate(){
 
 
 
+ if(S.v===93){
+  var n93=nowD(),find=function(re){return S.tasks.filter(function(t){return t.subj==='em'&&re.test(t.topic)&&!/^Redo shaky/.test(t.topic)})[0]};
+  var mo=find(/^Mohr/);
+  if(mo){mo.done=0;mo.mins=120;mo.note='New topic for you, so start slow. 15 min: the idea. The circle only needs two things, its middle and its radius. Middle = average of the two normal stresses. Radius = Pythagoras with half their difference and the shear stress. Then 20 min: the lecture example (slide 58) next to your notes, copying its sign rule. Then 2.5.3 on your own, then 2.5.4. Leave 2.5.6 and 2.5.9 for the second hour. Stuck for 8 min: open only the first line of the solution, or ask Claude for one hint.'}
+  var ord=[/^Truss: determ/,/^Support reactions: /,/^Truss: sections/,/^Mohr/,/^V-M diagrams I:/,/^Centre of gravity 3D/,/^Truss: full/,/^V-M diagrams II/,/^Support reactions 2/,/^Truss redo/,/^Torsion/,/^Deflection/].map(find).filter(function(t){return t&&(t.done||0)<t.mins});
+  if(ord.length){
+   var at=S.tasks.indexOf(ord[0]);ord.forEach(function(t){at=Math.min(at,S.tasks.indexOf(t))});
+   S.tasks=S.tasks.filter(function(t){return ord.indexOf(t)<0});
+   Array.prototype.splice.apply(S.tasks,[at,0].concat(ord));
+   var pv93=null;ord.forEach(function(t){t.after=pv93?[pv93]:[];t.notBefore=null;pv93=t.id});
+  }
+  repace(S,dstr(n93));S.v=94;planAll(S,n93);fitPlan(S,n93);return;
+ }
+ if(S.v===92){
+  var n92=nowD(),d92='2026-12-28',wt=S.tasks.filter(function(t){return /^#22 Watertank/.test(t.topic)})[0];
+  if(wt&&wt.done<wt.mins){
+   var wl=wt.mins-wt.done,ws=S.sessions.filter(function(x){return x.date===d92&&x.taskId===wt.id&&x.status!=='done'})[0];
+   if(ws){ws.status='done';ws.credit=wl;ws.needsAck=false}
+   wt.done=wt.mins;
+  }
+  if(dstr(n92)===d92){
+   S.sessions=S.sessions.filter(function(x){return !(x.date===d92&&(x.status==='todo'||x.status==='missed'))});
+   if(S.pin)delete S.pin[d92];
+   S.must=null;
+  }
+  S.v=93;planAll(S,n92);fitPlan(S,n92);return;
+ }
  if(S.v===91){
   var n91=nowD();
   S.events.forEach(function(e){if(e.id==='eavg1'){e.start='16:00';e.end='23:00'}});
