@@ -1060,6 +1060,41 @@ function migrate(){
 
 
 
+ if(S.v===91){
+  var n91=nowD();
+  S.events.forEach(function(e){if(e.id==='eavg1'){e.start='16:00';e.end='23:00'}});
+  if(!S.events.some(function(e){return e.id==='eavg0'}))S.events.push({id:'eavg0',kind:'other',title:'Get ready',date:'2026-12-30',endDate:'2026-12-30',start:'15:20',end:'16:00',travel:0});
+  S.focus=S.focus||{};S.focus['2026-12-30']=['maths','aut','em','cost'];
+  S.tasks.forEach(function(t){if(t.id==='maths-mini1'&&!t.done){t.fix={d:'2027-01-02',at:'09:40'};t.due='2027-01-02'}});
+  S.v=92;planAll(S,n91);fitPlan(S,n91);return;
+ }
+ if(S.v===90){
+  var n90=nowD(),d90='2026-12-28',m90=n90.getHours()*60+n90.getMinutes();
+  if(dstr(n90)===d90){
+   S.sessions=S.sessions.filter(function(x){
+    if(x.date!==d90||(x.status!=='todo'&&x.status!=='missed'))return true;
+    if(x.subj==='maths'&&x.s<m90&&x.e<=Math.min(m90,690)){var t=S.tasks.filter(function(y){return y.id===x.taskId})[0];x.status='done';x.credit=x.e-x.s;x.needsAck=false;if(t)t.done=(t.done||0)+x.credit;return true}
+    return false});
+   S.block=S.block||{};S.block[d90]=(S.block[d90]||[]).concat([{s:0,e:690}]);
+   S.pin=S.pin||{};S.pin[d90]={s:'11:30',e:'12:55',subj:'em'};
+   S.once=S.once||{};var o90=S.once[d90]=S.once[d90]||{};o90.awayTo='22:00';o90.lunchAt='13:00';
+   S.capBoost=S.capBoost||{};S.capBoost[d90]=600;
+   S.focus=S.focus||{};S.focus[d90]=['em','aut','cost','maths'];
+   S.must=null;
+  }
+  S.events.forEach(function(e){if(e.id==='evisb'&&e.date==='2026-12-30'){e.date=e.endDate='2026-12-31';e.start='17:00';e.end='19:00';e.title='Vision board and year review'}});
+  [{id:'eavg1',kind:'social',title:'Avengers movie',date:'2026-12-30',endDate:'2026-12-30',start:'18:00',end:'23:00',travel:0}].forEach(function(e){if(!S.events.some(function(x){return x.id===e.id}))S.events.push(e)});
+  S.once=S.once||{};(S.once['2026-12-31']=S.once['2026-12-31']||{}).awayFrom='08:30';S.rest=S.rest||{};S.rest['2026-12-31']=17*60;
+  S.v=91;planAll(S,n90);fitPlan(S,n90);return;
+ }
+ if(S.v===89){
+  var n89=nowD(),t89=S.tasks.filter(function(t){return /^#15 Bottle/.test(t.topic)})[0];
+  if(t89){
+   S.sessions.forEach(function(x){if(x.date==='2026-12-27'&&x.taskId===t89.id&&(x.status==='todo'||x.status==='missed'||x.status==='running')){x.status='done';x.credit=x.e-x.s;x.needsAck=false;t89.done=(t89.done||0)+x.credit}});
+   t89.mins=t89.done+30;t89.topic='#22 Watertank (#15 Bottle sorting is done)';t89.due='2026-12-28';
+  }
+  S.v=90;planAll(S,n89);fitPlan(S,n89);return;
+ }
  if(S.v===88){S.v=89;planAll(S,nowD());return}
  if(S.v===87){
   var n87=nowD(),d87='2026-12-27';
